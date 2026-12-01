@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- The site is the user's uploaded HTML kept byte-for-byte in public/thinh-gia.html and shown full-screen on /; never edit or trim it (user requires the code unchanged).
