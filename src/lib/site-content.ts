@@ -144,8 +144,8 @@ new MutationObserver(up).observe(dn,{childList:true,characterData:true,subtree:t
 
 // Page polish: readable intro heading, lower footer wave, smaller footer text, credit line.
 const PAGE_CSS = `<style>#gioi-thieu .section-head{max-width:820px;margin-left:auto;margin-right:auto;background:rgba(255,255,255,.72);padding:10px 22px;border-radius:14px;box-shadow:0 4px 18px rgba(255,255,255,.6)}#gioi-thieu .section-head h2,#gioi-thieu .section-head p{text-shadow:0 0 6px #fff,0 0 12px #fff}
-footer{padding:16px 12px!important;font-size:13px!important;margin-top:44px!important}footer small{font-size:10px!important}footer::before{height:36px!important;background-size:96px 36px!important}#gioi-thieu .section-head::after{border-bottom:0!important;height:3px!important}
-.tg-credit{text-align:center;font-size:9.5px;letter-spacing:.14em;opacity:.6;margin:10px 0 0}</style>
+footer{padding:16px 12px!important;font-size:13px!important;margin-top:44px!important}footer small{font-size:10px!important}footer::before{height:36px!important;background-size:96px 36px!important;opacity:.5}#gioi-thieu .section-head::after{border-bottom:0!important;height:3px!important}
+.tg-credit{text-align:center;font-size:8px;letter-spacing:.12em;opacity:.55;margin:8px 0 0}</style>
 <script>window.addEventListener('load',function(){setTimeout(function(){var s=document.querySelector('footer');if(!s)return;var p=document.createElement('p');p.className='tg-credit';p.textContent='WEBSITE ĐƯỢC THIẾT KẾ BỞI CHÍ QUY';s.appendChild(p)},0)});</script>`;
 
 // Compact, balanced top menu on phones (overrides only; original file untouched).
