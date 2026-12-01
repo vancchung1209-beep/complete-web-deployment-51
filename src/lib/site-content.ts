@@ -71,7 +71,7 @@ const DEFAULT_TEXTS: Record<string, string> = {
 function loginScript(kind: "login" | "admin") {
   const href = kind === "admin" ? "/quan-tri" : "/dang-nhap";
   const label = kind === "admin" ? "Trang quản trị" : "Đăng nhập quản trị";
-  return `<script>(function(){var f=document.querySelector('footer')||document.body;var d=document.createElement('div');d.style.cssText='margin-top:8px;text-align:center';var a=document.createElement('a');a.href=location.origin+'${href}';a.onclick=function(e){e.preventDefault();parent.postMessage({tgNav:'${href}'},location.origin)};a.textContent='${label}';a.setAttribute('data-tg-login','');a.style.cssText='display:inline-block;padding:3px 11px;border:1px solid rgba(238,122,156,.7);border-radius:999px;background:rgba(238,122,156,.16);color:#f7cfe0;font-size:10.5px;letter-spacing:.08em;text-decoration:none';d.appendChild(a);f.appendChild(d)})();</script>`;
+  return `<script>(function(){var f=document.querySelector('footer')||document.body;var d=document.createElement('div');d.style.cssText='margin-top:8px;text-align:center';var a=document.createElement('a');a.href=location.origin+'${href}';a.onclick=function(e){e.preventDefault();parent.postMessage({tgNav:'${href}'},location.origin)};a.textContent='${label}';a.setAttribute('data-tg-login','');a.style.cssText='display:inline-block;padding:3px 11px;border:1px solid #e58aa8;border-radius:999px;background:#ffffffb3;color:#9c3f63;font-size:10.5px;letter-spacing:.08em;text-decoration:none';d.appendChild(a);f.appendChild(d)})();</script>`;
 }
 
 // Text edits also flow into member data, so the page's search boxes find the new wording.
@@ -144,8 +144,10 @@ new MutationObserver(up).observe(dn,{childList:true,characterData:true,subtree:t
 
 // Page polish: readable intro heading, lower footer wave, smaller footer text, credit line.
 const PAGE_CSS = `<style>#gioi-thieu .section-head{max-width:820px;margin-left:auto;margin-right:auto;background:rgba(255,255,255,.72);padding:10px 22px;border-radius:14px;box-shadow:0 4px 18px rgba(255,255,255,.6)}#gioi-thieu .section-head h2,#gioi-thieu .section-head p{text-shadow:0 0 6px #fff,0 0 12px #fff}
-footer{padding:16px 12px!important;font-size:13px!important;margin-top:44px!important}footer small{font-size:10px!important}footer::before{height:36px!important;background-size:96px 36px!important;opacity:.5}#gioi-thieu .section-head::after{border-bottom:0!important;height:3px!important}
-.tg-credit{text-align:center;font-size:8px;letter-spacing:.12em;opacity:.55;margin:8px 0 0}</style>
+footer{padding:16px 12px!important;font-size:13px!important;margin-top:44px!important;background:#ffdcec!important;color:#9c3f63!important}footer small{font-size:10px!important;color:#a8557a!important}
+footer::before{height:36px!important;opacity:1!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 60'%3E%3Cpath d='M0 32Q20 12 40 32T80 32T120 32T160 32V60H0Z' fill='%23ffd2e8'/%3E%3C/svg%3E")!important;background-color:transparent!important;background-repeat:repeat-x!important;background-position:bottom!important;background-size:96px 36px!important}
+.tg-credit{text-align:center;font-size:8px;letter-spacing:.12em;color:#9c3f63;opacity:.85;margin:8px 0 0}
+#gioi-thieu .section-head::after{border-bottom:0!important;height:3px!important}</style>
 <script>window.addEventListener('load',function(){setTimeout(function(){var s=document.querySelector('footer');if(!s)return;var p=document.createElement('p');p.className='tg-credit';p.textContent='WEBSITE ĐƯỢC THIẾT KẾ BỞI CHÍ QUY';s.appendChild(p)},0)});</script>`;
 
 // Compact, balanced top menu on phones (overrides only; original file untouched).
