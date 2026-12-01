@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { buildHtml, fetchOriginal, type SiteData } from "@/lib/site-content";
@@ -11,6 +11,17 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const [src, setSrc] = useState<string | null>(null);
+  const navigate = useNavigate();
+  // The footer button inside the page asks this window to open sign-in / admin.
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin !== location.origin) return;
+      const to = (e.data as { tgNav?: string } | null)?.tgNav;
+      if (to === "/dang-nhap" || to === "/quan-tri") navigate({ to });
+    };
+    addEventListener("message", onMsg);
+    return () => removeEventListener("message", onMsg);
+  }, [navigate]);
   useEffect(() => {
     let url = "";
     (async () => {
