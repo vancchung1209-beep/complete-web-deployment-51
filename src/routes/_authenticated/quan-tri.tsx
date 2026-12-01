@@ -44,14 +44,14 @@ function Admin() {
 
   useEffect(() => {
     (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      setEmail(u.user?.email ?? "");
-      const { data: roles } = await supabase.from("user_roles").select("role").eq("role", "admin");
-      setIsAdmin(!!roles?.length);
-      const [html, res] = await Promise.all([
+      const [{ data: sess }, { data: roles }, html, res] = await Promise.all([
+        supabase.auth.getSession(),
+        supabase.from("user_roles").select("role").eq("role", "admin"),
         fetchOriginal(),
         supabase.from("site_content").select("data").eq("id", "main").maybeSingle(),
       ]);
+      setEmail(sess.session?.user.email ?? "");
+      setIsAdmin(!!roles?.length);
       const b = extractBase(html);
       const saved = (res.data?.data ?? {}) as SiteData;
       setOriginal(html);
@@ -80,22 +80,22 @@ function Admin() {
   if (isAdmin === false) return (
     <div className="p-10 text-center">Tài khoản này không có quyền quản trị. <Button variant="link" onClick={signOut}>Đăng xuất</Button></div>
   );
-  if (!work || !base || isAdmin === null) return <div className="p-10 text-center text-muted-foreground">Đang tải…</div>;
+  if (!work || !base || isAdmin === null) return <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background text-muted-foreground"><div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-rose/30 border-t-brand-rose" />Đang tải trang quản trị…</div>;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b-4 border-b-brand-rose bg-primary px-4 py-3 text-primary-foreground sm:flex sm:justify-between">
+      <header className="sticky top-0 z-20 flex flex-col gap-2 border-b-4 border-b-brand-rose bg-primary px-3 py-2.5 text-primary-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div className="min-w-0"><h1 className="truncate font-semibold text-brand-rose-soft">Thịnh Gia · Quản trị</h1>
           <p className="truncate text-xs text-primary-foreground/70">{email}</p></div>
-        <div className="flex shrink-0 flex-wrap gap-2">
+        <div className="grid shrink-0 grid-cols-3 gap-1.5 sm:flex sm:gap-2">
           <Button asChild size="sm" variant="secondary"><Link to="/">Xem trang</Link></Button>
           <Button size="sm" variant="secondary" onClick={() => setPwOpen(true)}>Đổi mật khẩu</Button>
           <Button size="sm" variant="secondary" onClick={signOut}>Đăng xuất</Button>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl p-4">
+      <main className="mx-auto w-full max-w-7xl px-3 py-4 sm:px-6">
         <Tabs defaultValue="members">
-          <TabsList className="flex-wrap">
+          <TabsList className="flex h-auto w-full justify-start gap-1 overflow-x-auto sm:w-auto">
             <TabsTrigger value="members" className={TAB_CLS}>Tộc nhân</TabsTrigger>
             <TabsTrigger value="images" className={TAB_CLS}>Hình ảnh</TabsTrigger>
             <TabsTrigger value="text" className={TAB_CLS}>Sửa chữ trên trang</TabsTrigger>
@@ -146,18 +146,34 @@ function Members({ work, save, saving }: SaveProps) {
 
   return (
     <div className="space-y-3 pt-3">
-      <div className="flex flex-wrap gap-2">
+      <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
         {DATASETS.map((d) => (
-          <Button key={d.id} size="sm" variant={ds === d.id ? "default" : "outline"} onClick={() => setDs(d.id)}>
+          <Button key={d.id} size="sm" className="shrink-0" variant={ds === d.id ? "default" : "outline"} onClick={() => setDs(d.id)}>
             {d.label} ({getRows(work, d.id).length})
           </Button>
         ))}
       </div>
-      <div className="flex flex-wrap gap-2">
-        <Input placeholder="Tìm…" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs bg-card" />
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex">
+        <Input placeholder="Tìm…" value={q} onChange={(e) => setQ(e.target.value)} className="bg-card sm:max-w-xs" />
         <Button onClick={() => setEdit({ index: -1, row: Object.fromEntries(fields.map((f) => [f, ""])) })}>+ Thêm tộc nhân</Button>
       </div>
-      <div className="overflow-x-auto rounded-lg border bg-card">
+      <div className="space-y-2 sm:hidden">
+        {shown.map(({ r, i }) => (
+          <div key={i} className="rounded-lg border bg-card p-3">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+              <div className="min-w-0">
+                <p className="truncate font-medium">{r["oc"] || r["name"] || r["who"] || `#${i + 1}`}</p>
+                <p className="line-clamp-2 text-xs text-muted-foreground">{cols.filter((c) => !["oc", "name", "who", "story"].includes(c) && r[c]).slice(0, 4).map((c) => r[c]).join(" · ")}</p>
+              </div>
+              <div className="flex shrink-0 gap-1.5">
+                <Button size="sm" variant="outline" onClick={() => setEdit({ index: i, row: { ...r } })}>Sửa</Button>
+                <Button size="sm" variant="destructive" onClick={() => setDelIdx(i)}>Xóa</Button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="hidden overflow-x-auto rounded-lg border bg-card sm:block">
         <table className="w-full text-sm">
           <thead className="bg-muted text-left"><tr>
             <th className="p-2">#</th>
@@ -168,7 +184,7 @@ function Members({ work, save, saving }: SaveProps) {
             {shown.map(({ r, i }) => (
               <tr key={i} className="border-t">
                 <td className="p-2 text-muted-foreground">{i + 1}</td>
-                {cols.map((c) => <td key={c} className="p-2">{r[c]}</td>)}
+                {cols.map((c) => <td key={c} className="max-w-[220px] truncate p-2" title={r[c]}>{r[c]}</td>)}
                 <td className="p-2 whitespace-nowrap text-right">
                   <Button size="sm" variant="outline" onClick={() => setEdit({ index: i, row: { ...r } })}>Sửa</Button>{" "}
                   <Button size="sm" variant="destructive" onClick={() => setDelIdx(i)}>Xóa</Button>
@@ -180,7 +196,7 @@ function Members({ work, save, saving }: SaveProps) {
       </div>
 
       <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}>
-        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+        <DialogContent className="max-h-[90vh] w-[calc(100vw-1.5rem)] max-w-2xl overflow-y-auto p-4 sm:p-6">
           <DialogHeader><DialogTitle>{edit && edit.index < 0 ? "Thêm tộc nhân" : "Sửa tộc nhân"}</DialogTitle></DialogHeader>
           {edit && <RowForm row={edit.row} onChange={(row) => setEdit({ ...edit, row })} />}
           <DialogFooter>
@@ -262,7 +278,7 @@ function TextEditor({ original, work, save, saving }: SaveProps & { original: st
         <p className="text-sm text-muted-foreground">Nhấp vào chữ bất kỳ trong khung dưới để sửa trực tiếp, rồi bấm Lưu. Thông tin tộc nhân nên sửa ở tab "Tộc nhân".</p>
         <Button disabled={!ready || saving} onClick={saveTexts}>{saving ? "Đang lưu…" : "Lưu chữ đã sửa"}</Button>
       </div>
-      {src && <iframe ref={ref} src={src} onLoad={onLoad} title="Sửa chữ" className="h-[75vh] w-full rounded-lg border bg-muted" />}
+      {src && <iframe ref={ref} src={src} onLoad={onLoad} title="Sửa chữ" className="h-[70vh] w-full rounded-lg border bg-muted" />}
     </div>
   );
 }
@@ -389,7 +405,7 @@ function Images({ original, work, save, saving }: SaveProps & { original: string
             <div key={i} className="space-y-2 rounded-lg border bg-card p-3">
               <div className="relative">
                 {e.src ? <StoredImg path={e.src} className="h-48 w-full rounded object-contain" />
-                  : <img src={img.src} alt={img.alt} className="h-48 w-full rounded object-contain" />}
+                  : <img src={img.src} alt={img.alt} loading="lazy" decoding="async" className="h-48 w-full rounded object-contain" />}
                 {e.hide && <span className="absolute inset-0 flex items-center justify-center rounded bg-black/60 text-sm font-medium text-white">Đã ẩn khỏi trang</span>}
               </div>
               <p className="min-w-0 truncate text-xs text-muted-foreground">{img.alt || `Hình ${i + 1}`}</p>

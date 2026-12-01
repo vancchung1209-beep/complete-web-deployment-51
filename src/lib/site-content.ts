@@ -140,9 +140,11 @@ footer{padding:16px 12px!important;font-size:13px!important;margin-top:44px!impo
 // Compact, balanced top menu on phones (overrides only; original file untouched).
 const MOBILE_NAV_CSS = `<style>@media(max-width:640px){nav{flex-wrap:nowrap!important;width:calc(100vw - 20px)!important;max-width:420px!important;margin-top:-18px!important;padding:3px!important;gap:2px!important;border-width:1px!important;border-radius:999px!important;box-shadow:0 3px 10px #26365f22!important}nav a{flex:1 1 0;min-width:0;white-space:nowrap!important;text-align:center;font-size:11.5px!important;letter-spacing:.03em!important;padding:6px 4px!important;line-height:1.2;border-radius:999px!important}nav .nx{display:none!important}}@media(max-width:360px){nav a{font-size:10.5px!important;letter-spacing:0!important;padding:6px 2px!important}}</style>`;
 
-export async function fetchOriginal() {
-  const r = await fetch(BASE_URL);
-  return r.text();
+// Fetched once per visit and shared by the home page and admin (the file is ~7.7MB).
+let originalP: Promise<string> | null = null;
+export function fetchOriginal() {
+  if (!originalP) originalP = fetch(BASE_URL).then((r) => r.text()).catch((e) => { originalP = null; throw e; });
+  return originalP;
 }
 
 export const FIELD_LABELS: Record<string, string> = {

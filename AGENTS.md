@@ -36,3 +36,4 @@ use the editor.
 - Text edits are also applied (substring) to member JSON and data-n/data-s/data-d/title attributes, so the page search finds edited wording.
 - Image edits live in site_content.data.images keyed by <img> position; files sit in the private site-images bucket (workspace blocks public buckets) with anon read policy, downloaded into object URLs before building the page.
 - Member photos: optional "photo" field (storage path in site-images) on any member row, shown above #dtext in the detail panel by matching #dname; page polish CSS + credit line injected via PAGE_CSS in buildHtml.
+- Admin loads session, role, page file and saved edits in parallel; fetchOriginal() caches the 7.7MB file per visit so switching home↔admin does not refetch.
