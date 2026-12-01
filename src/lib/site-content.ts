@@ -144,8 +144,9 @@ new MutationObserver(up).observe(dn,{childList:true,characterData:true,subtree:t
 
 // Page polish: readable intro heading, lower footer wave, smaller footer text, credit line.
 const PAGE_CSS = `<style>#gioi-thieu .section-head{max-width:820px;margin-left:auto;margin-right:auto;background:rgba(255,255,255,.72);padding:10px 22px;border-radius:14px;box-shadow:0 4px 18px rgba(255,255,255,.6)}#gioi-thieu .section-head h2,#gioi-thieu .section-head p{text-shadow:0 0 6px #fff,0 0 12px #fff}
-footer{padding:16px 12px!important;font-size:13px!important;margin-top:44px!important;background:#ffdcec!important;color:#9c3f63!important}footer small{font-size:10px!important;color:#a8557a!important}
-footer::before{height:36px!important;opacity:1!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 60'%3E%3Cpath d='M0 32Q20 12 40 32T80 32T120 32T160 32V60H0Z' fill='%23ffd2e8'/%3E%3C/svg%3E")!important;background-color:transparent!important;background-repeat:repeat-x!important;background-position:bottom!important;background-size:96px 36px!important}
+:root{--tg-footer-surface:#ffdcec;--tg-footer-ink:#9c3f63;--tg-footer-muted:#a8557a}
+footer{padding:16px 12px!important;font-size:13px!important;margin-top:44px!important;background:var(--tg-footer-surface)!important;color:var(--tg-footer-ink)!important;border:0!important;box-shadow:none!important}footer small{font-size:10px!important;color:var(--tg-footer-muted)!important}
+footer::before{height:36px!important;bottom:calc(100% - 1px)!important;opacity:1!important;background:var(--tg-footer-surface)!important;mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 60'%3E%3Cpath d='M0 32Q20 12 40 32T80 32T120 32T160 32V60H0Z'/%3E%3C/svg%3E");mask-repeat:repeat-x;mask-position:bottom;mask-size:96px 36px}
 .tg-credit{text-align:center;font-size:8px;letter-spacing:.12em;color:#9c3f63;opacity:.85;margin:8px 0 0}
 #gioi-thieu .section-head::after{border-bottom:0!important;height:3px!important}</style>
 <script>window.addEventListener('load',function(){setTimeout(function(){var s=document.querySelector('footer');if(!s)return;var p=document.createElement('p');p.className='tg-credit';p.textContent='WEBSITE ĐƯỢC THIẾT KẾ BỞI CHÍ QUY';s.appendChild(p)},0)});</script>`;

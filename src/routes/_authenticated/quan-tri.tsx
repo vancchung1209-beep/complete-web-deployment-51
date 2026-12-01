@@ -16,7 +16,7 @@ import {
 } from "@/lib/site-content";
 
 export const Route = createFileRoute("/_authenticated/quan-tri")({
-  head: () => ({ meta: [{ title: "Quản trị – Thịnh Gia" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Quản trị – Thịnh Gia" }, { name: "description", content: "Quản lý tộc nhân, hình ảnh và nội dung website Thịnh Gia." }, { property: "og:title", content: "Quản trị – Thịnh Gia" }, { property: "og:description", content: "Quản lý tộc nhân, hình ảnh và nội dung website Thịnh Gia." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: Admin,
 });
 

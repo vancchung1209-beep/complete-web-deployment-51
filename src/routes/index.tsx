@@ -5,7 +5,7 @@ import { buildHtml, fetchOriginal, resolveImageUrls, IMAGE_BUCKET, type SiteData
 
 // The original HTML stays byte-for-byte in public/thinh-gia.html; saved admin edits are applied on top.
 export const Route = createFileRoute("/")({
-  head: () => ({ meta: [{ title: "Thịnh Gia – 盛家" }] }),
+  head: () => ({ meta: [{ title: "Thịnh Gia – 盛家" }, { name: "description", content: "Gia phong, gia phả và tộc nhân Thịnh Gia qua các thế hệ." }, { property: "og:title", content: "Thịnh Gia – 盛家" }, { property: "og:description", content: "Gia phong, gia phả và tộc nhân Thịnh Gia qua các thế hệ." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Index,
 });
 

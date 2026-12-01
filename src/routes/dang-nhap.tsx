@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/dang-nhap")({
-  head: () => ({ meta: [{ title: "Đăng nhập quản trị – Thịnh Gia" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Đăng nhập quản trị – Thịnh Gia" }, { name: "description", content: "Đăng nhập tài khoản quản trị website Thịnh Gia." }, { property: "og:title", content: "Đăng nhập quản trị – Thịnh Gia" }, { property: "og:description", content: "Đăng nhập tài khoản quản trị website Thịnh Gia." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: SignIn,
 });
 
