@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
-  buildHtml, extractBase, fetchOriginal, DATASETS, FIELD_LABELS,
+  buildHtml, extractBase, fetchOriginal, DATASETS, FIELD_LABELS, PHOTO_FIELD,
   listPageImages, IMAGE_BUCKET,
   type DatasetId, type Row, type SiteData, type ImageEdit,
 } from "@/lib/site-content";
@@ -125,7 +125,7 @@ function Members({ work, save, saving }: SaveProps) {
   const rows = getRows(work, ds);
   const fields = useMemo(() => {
     const s = new Set<string>();
-    rows.forEach((r) => Object.keys(r).forEach((k) => s.add(k)));
+    rows.forEach((r) => Object.keys(r).forEach((k) => { if (k !== PHOTO_FIELD) s.add(k); }));
     return [...s];
   }, [rows]);
   const cols = fields.filter((f) => f !== "story").slice(0, 6);
@@ -206,9 +206,18 @@ function Members({ work, save, saving }: SaveProps) {
 
 function RowForm({ row, onChange }: { row: Row; onChange: (r: Row) => void }) {
   const [newField, setNewField] = useState("");
+  const [busy, setBusy] = useState(false);
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      {Object.keys(row).map((k) => (
+      <div className="flex items-center gap-3 sm:col-span-2">
+        {row[PHOTO_FIELD] ? <StoredImg path={row[PHOTO_FIELD]} className="h-24 w-20 rounded object-cover" /> : <div className="flex h-24 w-20 items-center justify-center rounded border border-dashed text-xs text-muted-foreground">Chưa có ảnh</div>}
+        <div className="flex flex-wrap gap-2">
+          <PickFile label={row[PHOTO_FIELD] ? "Đổi ảnh riêng" : "Gắn ảnh riêng"} disabled={busy}
+            onFile={async (f) => { setBusy(true); const p = await uploadImage(f); setBusy(false); if (p) onChange({ ...row, [PHOTO_FIELD]: p }); }} />
+          {row[PHOTO_FIELD] && <Button size="sm" variant="outline" onClick={() => { const r = { ...row }; delete r[PHOTO_FIELD]; onChange(r); }}>Bỏ ảnh</Button>}
+        </div>
+      </div>
+      {Object.keys(row).filter((k) => k !== PHOTO_FIELD).map((k) => (
         <div key={k} className={k === "story" || k === "info" || k === "home" ? "space-y-1 sm:col-span-2" : "space-y-1"}>
           <Label htmlFor={"f-" + k}>{FIELD_LABELS[k] ?? k}</Label>
           {k === "story"

@@ -35,3 +35,4 @@ use the editor.
 - The footer sign-in/admin button is injected by buildHtml (entry option) and asks the parent window via postMessage to navigate; a top-level or relative link fails inside the blob page and the editor preview.
 - Text edits are also applied (substring) to member JSON and data-n/data-s/data-d/title attributes, so the page search finds edited wording.
 - Image edits live in site_content.data.images keyed by <img> position; files sit in the private site-images bucket (workspace blocks public buckets) with anon read policy, downloaded into object URLs before building the page.
+- Member photos: optional "photo" field (storage path in site-images) on any member row, shown above #dtext in the detail panel by matching #dname; page polish CSS + credit line injected via PAGE_CSS in buildHtml.

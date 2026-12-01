@@ -61,7 +61,7 @@ window.__tgCollect=function(){var out={};walk(document.body,function(n){var o=O.
 function loginScript(kind: "login" | "admin") {
   const href = kind === "admin" ? "/quan-tri" : "/dang-nhap";
   const label = kind === "admin" ? "Trang quản trị" : "Đăng nhập quản trị";
-  return `<script>(function(){var f=document.querySelector('footer')||document.body;var d=document.createElement('div');d.style.cssText='margin-top:14px;text-align:center';var a=document.createElement('a');a.href=location.origin+'${href}';a.onclick=function(e){e.preventDefault();parent.postMessage({tgNav:'${href}'},location.origin)};a.textContent='${label}';a.setAttribute('data-tg-login','');a.style.cssText='display:inline-block;padding:6px 16px;border:1px solid rgba(238,122,156,.7);border-radius:999px;background:rgba(238,122,156,.16);color:#f7cfe0;font-size:12px;letter-spacing:.08em;text-decoration:none';d.appendChild(a);f.appendChild(d)})();</script>`;
+  return `<script>(function(){var f=document.querySelector('footer')||document.body;var d=document.createElement('div');d.style.cssText='margin-top:8px;text-align:center';var a=document.createElement('a');a.href=location.origin+'${href}';a.onclick=function(e){e.preventDefault();parent.postMessage({tgNav:'${href}'},location.origin)};a.textContent='${label}';a.setAttribute('data-tg-login','');a.style.cssText='display:inline-block;padding:3px 11px;border:1px solid rgba(238,122,156,.7);border-radius:999px;background:rgba(238,122,156,.16);color:#f7cfe0;font-size:10.5px;letter-spacing:.08em;text-decoration:none';d.appendChild(a);f.appendChild(d)})();</script>`;
 }
 
 // Text edits also flow into member data, so the page's search boxes find the new wording.
@@ -99,11 +99,43 @@ export function buildHtml(original: string, data: SiteData, opts: { entry?: "log
     html = replaceJson(html, D_START, D_END, applyTexts(data.D ?? base!.D, map));
     html = replaceJson(html, N_START, N_END, applyTexts(data.N ?? base!.N, map));
   } else if (data.N) html = replaceJson(html, N_START, N_END, data.N);
-  const entry = (opts.entry ? loginScript(opts.entry) : "") + (data.images ? imageScript(data.images, opts.urls ?? {}) : "");
+  const photos = collectPhotos(data, opts.urls ?? {}, map);
+  const entry = PAGE_CSS + (Object.keys(photos).length ? photoScript(photos) : "") + (opts.entry ? loginScript(opts.entry) : "") + (data.images ? imageScript(data.images, opts.urls ?? {}) : "");
   const script = MOBILE_NAV_CSS + entry + "<script>" + TEXT_SCRIPT.replace("__MAP__", () => toScriptJson(data.texts ?? {})) + "</script>";
   const i = html.lastIndexOf("</body>");
   return i < 0 ? html + script : html.slice(0, i) + script + html.slice(i);
 }
+
+// Member photos: field "photo" on any member row holds a storage path; shown in the detail panel by name.
+export const PHOTO_FIELD = "photo";
+function rowName(r: Row) { return r["oc"] || r["name"] || r["who"] || ""; }
+function allRows(data: SiteData): Row[] {
+  const out: Row[] = [];
+  const D = (data.D ?? {}) as Record<string, unknown>;
+  for (const k of ["N", "K", "DW", "TX", "KT"]) if (Array.isArray(D[k])) out.push(...(D[k] as Row[]));
+  if (data.N) out.push(...data.N);
+  return out;
+}
+function collectPhotos(data: SiteData, urls: Record<string, string>, map: [string, string][]) {
+  const out: Record<string, string> = {};
+  for (const r of allRows(data)) {
+    const p = r[PHOTO_FIELD]; const n = rowName(r);
+    if (p && n && urls[p]) { out[n] = urls[p]; out[applyTexts(n, map)] = urls[p]; }
+  }
+  return out;
+}
+function photoScript(photos: Record<string, string>) {
+  return `<script>(function(){var P=${toScriptJson(photos)};var dn=document.getElementById('dname'),dt=document.getElementById('dtext');if(!dn||!dt)return;
+var im=document.createElement('img');im.id='tgPhoto';im.alt='';im.style.cssText='display:none;width:140px;height:170px;object-fit:cover;border-radius:10px;margin:6px auto 12px;box-shadow:0 4px 14px #0002';dt.parentNode.insertBefore(im,dt);
+function up(){var n=(dn.textContent||'').trim(),u=P[n];if(u){im.src=u;im.style.display='block'}else{im.removeAttribute('src');im.style.display='none'}}
+new MutationObserver(up).observe(dn,{childList:true,characterData:true,subtree:true});up()})();</script>`;
+}
+
+// Page polish: readable intro heading, lower footer wave, smaller footer text, credit line.
+const PAGE_CSS = `<style>#gioi-thieu .section-head{max-width:820px;margin-left:auto;margin-right:auto;background:rgba(255,255,255,.72);padding:10px 22px;border-radius:14px;box-shadow:0 4px 18px rgba(255,255,255,.6)}#gioi-thieu .section-head h2,#gioi-thieu .section-head p{text-shadow:0 0 6px #fff,0 0 12px #fff}
+footer{padding:16px 12px!important;font-size:13px!important;margin-top:44px!important}footer small{font-size:10px!important}footer::before{height:26px!important;background-size:80px 26px!important}
+.tg-credit{text-align:center;font-size:10px;letter-spacing:.14em;opacity:.6;margin:22px 0 0}</style>
+<script>(function(){var s=document.getElementById('gioi-thieu');if(!s)return;var p=document.createElement('p');p.className='tg-credit';p.textContent='WEBSITE ĐƯỢC THIẾT KẾ BỞI CHÍ QUY';s.appendChild(p)})();</script>`;
 
 // Compact, balanced top menu on phones (overrides only; original file untouched).
 const MOBILE_NAV_CSS = `<style>@media(max-width:640px){nav{flex-wrap:nowrap!important;width:calc(100vw - 20px)!important;max-width:420px!important;margin-top:-18px!important;padding:3px!important;gap:2px!important;border-width:1px!important;border-radius:999px!important;box-shadow:0 3px 10px #26365f22!important}nav a{flex:1 1 0;min-width:0;white-space:nowrap!important;text-align:center;font-size:11.5px!important;letter-spacing:.03em!important;padding:6px 4px!important;line-height:1.2;border-radius:999px!important}nav .nx{display:none!important}}@media(max-width:360px){nav a{font-size:10.5px!important;letter-spacing:0!important;padding:6px 2px!important}}</style>`;
@@ -141,6 +173,7 @@ export async function resolveImageUrls(
     if (v.src) paths.add(v.src);
     (v.extra ?? []).forEach((p) => paths.add(p));
   });
+  allRows(data).forEach((r) => { if (r[PHOTO_FIELD]) paths.add(r[PHOTO_FIELD]); });
   const out: Record<string, string> = {};
   await Promise.all([...paths].map(async (p) => {
     const b = await download(p);
