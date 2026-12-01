@@ -30,3 +30,5 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - The site is the user's uploaded HTML kept byte-for-byte in public/thinh-gia.html and shown full-screen on /; never edit or trim it (user requires the code unchanged).
+- Admin edits are stored in Cloud table site_content (row id "main": D, N, texts) and applied in the browser by src/lib/site-content.ts (JSON swap + text map), so the original file never changes.
+- Admin = role "admin" in user_roles; public sign-up is disabled and emails auto-confirm (owner asked for no email verification). Sign-in at /dang-nhap, admin at /quan-tri.

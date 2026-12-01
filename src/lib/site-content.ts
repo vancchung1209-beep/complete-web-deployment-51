@@ -1,0 +1,83 @@
+// Builds the displayed page from the untouched original HTML plus the admin's saved edits.
+export type Row = Record<string, string>;
+export type SiteData = {
+  D?: Record<string, unknown> | null;
+  N?: Row[] | null;
+  texts?: Record<string, string>;
+};
+
+export const BASE_URL = "/thinh-gia.html";
+const D_START = "<script>(function(){var D=";
+const D_END = ",N=D.N,K=D.K,";
+const N_START = "<script>(function(){var N=";
+const N_END = ",$=function(i)";
+
+function locate(html: string, start: string, end: string) {
+  const a = html.indexOf(start);
+  if (a < 0) return null;
+  const s = a + start.length;
+  const e = html.indexOf(end, s);
+  if (e < 0) return null;
+  return [s, e] as const;
+}
+
+function toScriptJson(v: unknown) {
+  return JSON.stringify(v).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+}
+
+export function extractBase(html: string): { D: Record<string, unknown>; N: Row[] } {
+  const d = locate(html, D_START, D_END);
+  const n = locate(html, N_START, N_END);
+  return {
+    D: d ? JSON.parse(html.slice(d[0], d[1])) : {},
+    N: n ? JSON.parse(html.slice(n[0], n[1])) : [],
+  };
+}
+
+function replaceJson(html: string, start: string, end: string, value: unknown) {
+  const p = locate(html, start, end);
+  if (!p) return html;
+  return html.slice(0, p[0]) + toScriptJson(value) + html.slice(p[1]);
+}
+
+const TEXT_SCRIPT = `(function(){var M=__MAP__,R={},O=new WeakMap();for(var k in M)R[M[k]]=k;
+function fix(n){var t=n.data.trim();if(t&&Object.prototype.hasOwnProperty.call(M,t))n.data=n.data.replace(t,function(){return M[t]})}
+function walk(root,f){if(root.nodeType===3){f(root);return}var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode()))f(n)}
+function ok(n){var p=n.parentNode;return p&&!/^(SCRIPT|STYLE|NOSCRIPT)$/.test(p.nodeName)}
+walk(document.body,function(n){if(ok(n))fix(n)});
+new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(x){if(x.nodeType===1||x.nodeType===3)walk(x,function(n){if(ok(n))fix(n)})})})}).observe(document.body,{childList:true,subtree:true});
+window.__tgEdit=function(on){if(on){walk(document.body,function(n){if(ok(n)&&!O.has(n))O.set(n,n.data)})}document.body.contentEditable=on?'true':'false';document.body.spellcheck=false};
+window.__tgCollect=function(){var out={};walk(document.body,function(n){var o=O.get(n);if(o===undefined||o===n.data)return;var ot=o.trim();if(!ot)return;var base=R[ot]||ot;out[base]=n.data.trim()});return out};
+})();`;
+
+export function buildHtml(original: string, data: SiteData) {
+  let html = original;
+  if (data.D) html = replaceJson(html, D_START, D_END, data.D);
+  if (data.N) html = replaceJson(html, N_START, N_END, data.N);
+  const script = "<script>" + TEXT_SCRIPT.replace("__MAP__", () => toScriptJson(data.texts ?? {})) + "</script>";
+  const i = html.lastIndexOf("</body>");
+  return i < 0 ? html + script : html.slice(0, i) + script + html.slice(i);
+}
+
+export async function fetchOriginal() {
+  const r = await fetch(BASE_URL);
+  return r.text();
+}
+
+export const FIELD_LABELS: Record<string, string> = {
+  oc: "Họ tên", who: "Người đảm nhận", pos: "Vị trí trong gia", age: "Tuổi", sex: "Giới tính",
+  gen: "Đời", chi: "Chi hệ", vien: "Viện", ph: "Phòng", st: "Báo danh", flag: "Vai vế",
+  info: "Chức vụ / thông tin khác", home: "Nơi ngụ", story: "Kịch bản", dow: "Của hồi môn",
+  tax: "Thuế", fund: "Quỹ", paid: "Đã chuyển tiền", name: "Tên", head: "Người đứng đầu",
+  staff: "Nhân sự", kind: "Loại hình", area: "Khu vực", v: "Ô trống (ghi 1 nếu trống)",
+};
+
+export const DATASETS = [
+  { id: "D.N", label: "Mùa 1 · Nhân vật" },
+  { id: "D.K", label: "Mùa 1 · Báo danh" },
+  { id: "D.DW", label: "Mùa 1 · Của hồi môn" },
+  { id: "D.TX", label: "Mùa 1 · Thuế" },
+  { id: "D.KT", label: "Mùa 1 · Kinh thương" },
+  { id: "N", label: "Mùa 2 · Nhân vật" },
+] as const;
+export type DatasetId = (typeof DATASETS)[number]["id"];
