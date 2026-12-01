@@ -52,10 +52,19 @@ walk(document.body,function(n){if(ok(n))fix(n)});
 var KS=Object.keys(M).filter(function(k){return k.length>=2}).sort(function(a,b){return b.length-a.length});
 function attrs(root){if(!KS.length||root.nodeType!==1)return;var els=[root].concat([].slice.call(root.querySelectorAll('[data-n],[data-s],[data-d],[title]')));els.forEach(function(e){['data-n','data-s','data-d','title'].forEach(function(a){var v=e.getAttribute&&e.getAttribute(a);if(!v)return;var nv=v;KS.forEach(function(k){if(nv.indexOf(k)>=0)nv=nv.split(k).join(M[k])});if(nv!==v)e.setAttribute(a,nv)})})}
 attrs(document.body);
-new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(x){if(x.nodeType===1||x.nodeType===3){walk(x,function(n){if(ok(n))fix(n)});attrs(x)}})})}).observe(document.body,{childList:true,subtree:true});
-window.__tgEdit=function(on){if(on){walk(document.body,function(n){if(ok(n)&&!O.has(n))O.set(n,n.data)})}document.body.contentEditable=on?'true':'false';document.body.spellcheck=false};
+var ED=false;
+new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(x){if(x.nodeType===1||x.nodeType===3){walk(x,function(n){if(ok(n)){fix(n);if(ED&&!O.has(n))O.set(n,n.data)}});attrs(x)}})})}).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('dblclick',function(e){if(!ED)return;var el=e.target.closest&&e.target.closest('button,a,[role=tab],summary,label,option');if(!el)return;e.preventDefault();e.stopPropagation();var ns=[];walk(el,function(n){if(ok(n)&&n.data.trim())ns.push(n)});ns.forEach(function(n){var v=prompt('Sửa chữ của nút / tab:',n.data.trim());if(v!==null&&v.trim())n.data=n.data.replace(n.data.trim(),v.trim())})},true);
+window.__tgEdit=function(on){ED=on;if(on){walk(document.body,function(n){if(ok(n)&&!O.has(n))O.set(n,n.data)})}document.body.contentEditable=on?'true':'false';document.body.spellcheck=false};
 window.__tgCollect=function(){var out={};walk(document.body,function(n){var o=O.get(n);if(o===undefined||o===n.data)return;var ot=o.trim();if(!ot)return;var base=R[ot]||ot;out[base]=n.data.trim()});return out};
 })();`;
+
+// Built-in wording changes the owner asked for (original file stays untouched).
+const DEFAULT_TEXTS: Record<string, string> = {
+  "第一章 · GIA TỘC": "· GIA TỘC ·",
+  "第三章 · THẾ ĐIỂN": "· THẾ ĐIỂN ·",
+  "第四章 · THẾ ĐIỂN": "· THẾ ĐIỂN ·",
+};
 
 // Small sign-in / admin entry added at the page footer (outside the original file).
 function loginScript(kind: "login" | "admin") {
@@ -93,7 +102,8 @@ if(o.hide)host.style.display='none'})})();</script>`;
 
 export function buildHtml(original: string, data: SiteData, opts: { entry?: "login" | "admin"; urls?: Record<string, string> } = {}) {
   let html = original;
-  const map = Object.entries(data.texts ?? {}).filter(([k]) => k.length >= 2).sort((a, b) => b[0].length - a[0].length);
+  const texts = { ...DEFAULT_TEXTS, ...(data.texts ?? {}) };
+  const map = Object.entries(texts).filter(([k]) => k.length >= 2).sort((a, b) => b[0].length - a[0].length);
   if (data.D || map.length) {
     const base = data.D && data.N ? null : extractBase(original);
     html = replaceJson(html, D_START, D_END, applyTexts(data.D ?? base!.D, map));
@@ -101,7 +111,7 @@ export function buildHtml(original: string, data: SiteData, opts: { entry?: "log
   } else if (data.N) html = replaceJson(html, N_START, N_END, data.N);
   const photos = collectPhotos(data, opts.urls ?? {}, map);
   const entry = PAGE_CSS + (Object.keys(photos).length ? photoScript(photos) : "") + (opts.entry ? loginScript(opts.entry) : "") + (data.images ? imageScript(data.images, opts.urls ?? {}) : "");
-  const script = MOBILE_NAV_CSS + entry + "<script>" + TEXT_SCRIPT.replace("__MAP__", () => toScriptJson(data.texts ?? {})) + "</script>";
+  const script = MOBILE_NAV_CSS + entry + "<script>" + TEXT_SCRIPT.replace("__MAP__", () => toScriptJson(texts)) + "</script>";
   const i = html.lastIndexOf("</body>");
   return i < 0 ? html + script : html.slice(0, i) + script + html.slice(i);
 }

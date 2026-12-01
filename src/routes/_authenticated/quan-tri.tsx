@@ -275,7 +275,7 @@ function TextEditor({ original, work, save, saving }: SaveProps & { original: st
   return (
     <div className="space-y-2 pt-3">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-sm text-muted-foreground">Nhấp vào chữ bất kỳ trong khung dưới để sửa trực tiếp, rồi bấm Lưu. Thông tin tộc nhân nên sửa ở tab "Tộc nhân".</p>
+        <p className="text-sm text-muted-foreground">Nhấp vào chữ bất kỳ trong khung dưới để sửa trực tiếp. Nút và tab: bấm một lần để chuyển tab, bấm đúp để sửa chữ. Sửa xong bấm Lưu để cập nhật trang web. Thông tin tộc nhân nên sửa ở tab "Tộc nhân".</p>
         <Button disabled={!ready || saving} onClick={saveTexts}>{saving ? "Đang lưu…" : "Lưu chữ đã sửa"}</Button>
       </div>
       {src && <iframe ref={ref} src={src} onLoad={onLoad} title="Sửa chữ" className="h-[70vh] w-full rounded-lg border bg-muted" />}
