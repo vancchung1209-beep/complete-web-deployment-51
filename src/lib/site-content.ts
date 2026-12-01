@@ -45,7 +45,10 @@ function fix(n){var t=n.data.trim();if(t&&Object.prototype.hasOwnProperty.call(M
 function walk(root,f){if(root.nodeType===3){f(root);return}var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode()))f(n)}
 function ok(n){var p=n.parentNode;return p&&!/^(SCRIPT|STYLE|NOSCRIPT)$/.test(p.nodeName)}
 walk(document.body,function(n){if(ok(n))fix(n)});
-new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(x){if(x.nodeType===1||x.nodeType===3)walk(x,function(n){if(ok(n))fix(n)})})})}).observe(document.body,{childList:true,subtree:true});
+var KS=Object.keys(M).filter(function(k){return k.length>=2}).sort(function(a,b){return b.length-a.length});
+function attrs(root){if(!KS.length||root.nodeType!==1)return;var els=[root].concat([].slice.call(root.querySelectorAll('[data-n],[data-s],[data-d],[title]')));els.forEach(function(e){['data-n','data-s','data-d','title'].forEach(function(a){var v=e.getAttribute&&e.getAttribute(a);if(!v)return;var nv=v;KS.forEach(function(k){if(nv.indexOf(k)>=0)nv=nv.split(k).join(M[k])});if(nv!==v)e.setAttribute(a,nv)})})}
+attrs(document.body);
+new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(x){if(x.nodeType===1||x.nodeType===3){walk(x,function(n){if(ok(n))fix(n)});attrs(x)}})})}).observe(document.body,{childList:true,subtree:true});
 window.__tgEdit=function(on){if(on){walk(document.body,function(n){if(ok(n)&&!O.has(n))O.set(n,n.data)})}document.body.contentEditable=on?'true':'false';document.body.spellcheck=false};
 window.__tgCollect=function(){var out={};walk(document.body,function(n){var o=O.get(n);if(o===undefined||o===n.data)return;var ot=o.trim();if(!ot)return;var base=R[ot]||ot;out[base]=n.data.trim()});return out};
 })();`;
@@ -57,10 +60,30 @@ function loginScript(kind: "login" | "admin") {
   return `<script>(function(){var f=document.querySelector('footer')||document.body;var d=document.createElement('div');d.style.cssText='margin-top:14px;text-align:center';var a=document.createElement('a');a.href=location.origin+'${href}';a.onclick=function(e){e.preventDefault();parent.postMessage({tgNav:'${href}'},location.origin)};a.textContent='${label}';a.setAttribute('data-tg-login','');a.style.cssText='display:inline-block;padding:6px 16px;border:1px solid rgba(201,155,54,.6);border-radius:999px;color:#c99b36;font-size:12px;letter-spacing:.08em;text-decoration:none';d.appendChild(a);f.appendChild(d)})();</script>`;
 }
 
+// Text edits also flow into member data, so the page's search boxes find the new wording.
+function applyTexts<T>(v: T, map: [string, string][]): T {
+  if (typeof v === "string") {
+    let s: string = v;
+    for (const [k, n] of map) if (s.includes(k)) s = s.split(k).join(n);
+    return s as T;
+  }
+  if (Array.isArray(v)) return v.map((x) => applyTexts(x, map)) as T;
+  if (v && typeof v === "object") {
+    const o: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(v)) o[k] = applyTexts(x, map);
+    return o as T;
+  }
+  return v;
+}
+
 export function buildHtml(original: string, data: SiteData, opts: { entry?: "login" | "admin" } = {}) {
   let html = original;
-  if (data.D) html = replaceJson(html, D_START, D_END, data.D);
-  if (data.N) html = replaceJson(html, N_START, N_END, data.N);
+  const map = Object.entries(data.texts ?? {}).filter(([k]) => k.length >= 2).sort((a, b) => b[0].length - a[0].length);
+  if (data.D || map.length) {
+    const base = data.D && data.N ? null : extractBase(original);
+    html = replaceJson(html, D_START, D_END, applyTexts(data.D ?? base!.D, map));
+    html = replaceJson(html, N_START, N_END, applyTexts(data.N ?? base!.N, map));
+  } else if (data.N) html = replaceJson(html, N_START, N_END, data.N);
   const entry = opts.entry ? loginScript(opts.entry) : "";
   const script = entry + "<script>" + TEXT_SCRIPT.replace("__MAP__", () => toScriptJson(data.texts ?? {})) + "</script>";
   const i = html.lastIndexOf("</body>");

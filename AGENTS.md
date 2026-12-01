@@ -33,3 +33,4 @@ use the editor.
 - Admin edits are stored in Cloud table site_content (row id "main": D, N, texts) and applied in the browser by src/lib/site-content.ts (JSON swap + text map), so the original file never changes.
 - Admin = role "admin" in user_roles; public sign-up is disabled and emails auto-confirm (owner asked for no email verification). Sign-in at /dang-nhap, admin at /quan-tri.
 - The footer sign-in/admin button is injected by buildHtml (entry option) and asks the parent window via postMessage to navigate; a top-level or relative link fails inside the blob page and the editor preview.
+- Text edits are also applied (substring) to member JSON and data-n/data-s/data-d/title attributes, so the page search finds edited wording.
