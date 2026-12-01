@@ -100,10 +100,13 @@ export function buildHtml(original: string, data: SiteData, opts: { entry?: "log
     html = replaceJson(html, N_START, N_END, applyTexts(data.N ?? base!.N, map));
   } else if (data.N) html = replaceJson(html, N_START, N_END, data.N);
   const entry = (opts.entry ? loginScript(opts.entry) : "") + (data.images ? imageScript(data.images, opts.urls ?? {}) : "");
-  const script = entry + "<script>" + TEXT_SCRIPT.replace("__MAP__", () => toScriptJson(data.texts ?? {})) + "</script>";
+  const script = MOBILE_NAV_CSS + entry + "<script>" + TEXT_SCRIPT.replace("__MAP__", () => toScriptJson(data.texts ?? {})) + "</script>";
   const i = html.lastIndexOf("</body>");
   return i < 0 ? html + script : html.slice(0, i) + script + html.slice(i);
 }
+
+// Compact, balanced top menu on phones (overrides only; original file untouched).
+const MOBILE_NAV_CSS = `<style>@media(max-width:640px){nav{flex-wrap:nowrap!important;width:calc(100vw - 20px)!important;max-width:420px!important;margin-top:-18px!important;padding:3px!important;gap:2px!important;border-width:1px!important;border-radius:999px!important;box-shadow:0 3px 10px #26365f22!important}nav a{flex:1 1 0;min-width:0;white-space:nowrap!important;text-align:center;font-size:11.5px!important;letter-spacing:.03em!important;padding:6px 4px!important;line-height:1.2;border-radius:999px!important}nav .nx{display:none!important}}@media(max-width:360px){nav a{font-size:10.5px!important;letter-spacing:0!important;padding:6px 2px!important}}</style>`;
 
 export async function fetchOriginal() {
   const r = await fetch(BASE_URL);
