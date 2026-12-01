@@ -54,6 +54,7 @@ function attrs(root){if(!KS.length||root.nodeType!==1)return;var els=[root].conc
 attrs(document.body);
 var ED=false;
 new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(x){if(x.nodeType===1||x.nodeType===3){walk(x,function(n){if(ok(n)){fix(n);if(ED&&!O.has(n))O.set(n,n.data)}});attrs(x)}})})}).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('click',function(e){if(!ED)return;var l=e.target.closest&&e.target.closest('a[href^="#"]');if(l&&l.getAttribute('href').length>1){e.preventDefault();location.hash=l.getAttribute('href');scrollTo(0,0)}},true);
 document.addEventListener('dblclick',function(e){if(!ED)return;var el=e.target.closest&&e.target.closest('button,a,[role=tab],summary,label,option');if(!el)return;e.preventDefault();e.stopPropagation();var ns=[];walk(el,function(n){if(ok(n)&&n.data.trim())ns.push(n)});ns.forEach(function(n){var v=prompt('Sửa chữ của nút / tab:',n.data.trim());if(v!==null&&v.trim())n.data=n.data.replace(n.data.trim(),v.trim())})},true);
 window.__tgEdit=function(on){ED=on;if(on){walk(document.body,function(n){if(ok(n)&&!O.has(n))O.set(n,n.data)})}document.body.contentEditable=on?'true':'false';document.body.spellcheck=false};
 window.__tgCollect=function(){var out={};walk(document.body,function(n){var o=O.get(n);if(o===undefined||o===n.data)return;var ot=o.trim();if(!ot)return;var base=R[ot]||ot;out[base]=n.data.trim()});return out};
