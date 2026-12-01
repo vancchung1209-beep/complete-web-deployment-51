@@ -61,7 +61,7 @@ window.__tgCollect=function(){var out={};walk(document.body,function(n){var o=O.
 function loginScript(kind: "login" | "admin") {
   const href = kind === "admin" ? "/quan-tri" : "/dang-nhap";
   const label = kind === "admin" ? "Trang quản trị" : "Đăng nhập quản trị";
-  return `<script>(function(){var f=document.querySelector('footer')||document.body;var d=document.createElement('div');d.style.cssText='margin-top:14px;text-align:center';var a=document.createElement('a');a.href=location.origin+'${href}';a.onclick=function(e){e.preventDefault();parent.postMessage({tgNav:'${href}'},location.origin)};a.textContent='${label}';a.setAttribute('data-tg-login','');a.style.cssText='display:inline-block;padding:6px 16px;border:1px solid rgba(201,155,54,.6);border-radius:999px;color:#c99b36;font-size:12px;letter-spacing:.08em;text-decoration:none';d.appendChild(a);f.appendChild(d)})();</script>`;
+  return `<script>(function(){var f=document.querySelector('footer')||document.body;var d=document.createElement('div');d.style.cssText='margin-top:14px;text-align:center';var a=document.createElement('a');a.href=location.origin+'${href}';a.onclick=function(e){e.preventDefault();parent.postMessage({tgNav:'${href}'},location.origin)};a.textContent='${label}';a.setAttribute('data-tg-login','');a.style.cssText='display:inline-block;padding:6px 16px;border:1px solid rgba(238,122,156,.7);border-radius:999px;background:rgba(238,122,156,.16);color:#f7cfe0;font-size:12px;letter-spacing:.08em;text-decoration:none';d.appendChild(a);f.appendChild(d)})();</script>`;
 }
 
 // Text edits also flow into member data, so the page's search boxes find the new wording.

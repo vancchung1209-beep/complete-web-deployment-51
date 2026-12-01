@@ -80,13 +80,13 @@ function Admin() {
   if (isAdmin === false) return (
     <div className="p-10 text-center">Tài khoản này không có quyền quản trị. <Button variant="link" onClick={signOut}>Đăng xuất</Button></div>
   );
-  if (!work || !base || isAdmin === null) return <div className="p-10 text-center text-stone-500">Đang tải…</div>;
+  if (!work || !base || isAdmin === null) return <div className="p-10 text-center text-muted-foreground">Đang tải…</div>;
 
   return (
-    <div className="min-h-screen bg-stone-100 text-stone-900">
-      <header className="sticky top-0 z-20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b bg-stone-900 px-4 py-3 text-stone-100 sm:flex sm:justify-between">
-        <div className="min-w-0"><h1 className="truncate font-semibold text-amber-300">Thịnh Gia · Quản trị</h1>
-          <p className="truncate text-xs text-stone-400">{email}</p></div>
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="sticky top-0 z-20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b-4 border-b-brand-rose bg-primary px-4 py-3 text-primary-foreground sm:flex sm:justify-between">
+        <div className="min-w-0"><h1 className="truncate font-semibold text-brand-rose-soft">Thịnh Gia · Quản trị</h1>
+          <p className="truncate text-xs text-primary-foreground/70">{email}</p></div>
         <div className="flex shrink-0 flex-wrap gap-2">
           <Button asChild size="sm" variant="secondary"><Link to="/">Xem trang</Link></Button>
           <Button size="sm" variant="secondary" onClick={() => setPwOpen(true)}>Đổi mật khẩu</Button>
@@ -96,10 +96,10 @@ function Admin() {
       <main className="mx-auto max-w-7xl p-4">
         <Tabs defaultValue="members">
           <TabsList className="flex-wrap">
-            <TabsTrigger value="members">Tộc nhân</TabsTrigger>
-            <TabsTrigger value="images">Hình ảnh</TabsTrigger>
-            <TabsTrigger value="text">Sửa chữ trên trang</TabsTrigger>
-            <TabsTrigger value="other">Khác</TabsTrigger>
+            <TabsTrigger value="members" className={TAB_CLS}>Tộc nhân</TabsTrigger>
+            <TabsTrigger value="images" className={TAB_CLS}>Hình ảnh</TabsTrigger>
+            <TabsTrigger value="text" className={TAB_CLS}>Sửa chữ trên trang</TabsTrigger>
+            <TabsTrigger value="other" className={TAB_CLS}>Khác</TabsTrigger>
           </TabsList>
           <TabsContent value="members"><Members work={work} save={save} saving={saving} /></TabsContent>
           <TabsContent value="images"><Images original={original} work={work} save={save} saving={saving} /></TabsContent>
@@ -113,6 +113,9 @@ function Admin() {
 }
 
 type SaveProps = { work: Work; save: (w: Work) => Promise<boolean>; saving: boolean };
+
+// Active tab mirrors the site's own tabs: rose fill, white text.
+const TAB_CLS = "data-[state=active]:bg-brand-rose data-[state=active]:text-white data-[state=active]:shadow-none";
 
 function Members({ work, save, saving }: SaveProps) {
   const [ds, setDs] = useState<DatasetId>("D.N");
@@ -151,12 +154,12 @@ function Members({ work, save, saving }: SaveProps) {
         ))}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Input placeholder="Tìm…" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs bg-white" />
+        <Input placeholder="Tìm…" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs bg-card" />
         <Button onClick={() => setEdit({ index: -1, row: Object.fromEntries(fields.map((f) => [f, ""])) })}>+ Thêm tộc nhân</Button>
       </div>
-      <div className="overflow-x-auto rounded-lg border bg-white">
+      <div className="overflow-x-auto rounded-lg border bg-card">
         <table className="w-full text-sm">
-          <thead className="bg-stone-50 text-left"><tr>
+          <thead className="bg-muted text-left"><tr>
             <th className="p-2">#</th>
             {cols.map((c) => <th key={c} className="p-2 whitespace-nowrap">{FIELD_LABELS[c] ?? c}</th>)}
             <th className="p-2" />
@@ -164,7 +167,7 @@ function Members({ work, save, saving }: SaveProps) {
           <tbody>
             {shown.map(({ r, i }) => (
               <tr key={i} className="border-t">
-                <td className="p-2 text-stone-400">{i + 1}</td>
+                <td className="p-2 text-muted-foreground">{i + 1}</td>
                 {cols.map((c) => <td key={c} className="p-2">{r[c]}</td>)}
                 <td className="p-2 whitespace-nowrap text-right">
                   <Button size="sm" variant="outline" onClick={() => setEdit({ index: i, row: { ...r } })}>Sửa</Button>{" "}
@@ -247,10 +250,10 @@ function TextEditor({ original, work, save, saving }: SaveProps & { original: st
   return (
     <div className="space-y-2 pt-3">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-sm text-stone-600">Nhấp vào chữ bất kỳ trong khung dưới để sửa trực tiếp, rồi bấm Lưu. Thông tin tộc nhân nên sửa ở tab "Tộc nhân".</p>
+        <p className="text-sm text-muted-foreground">Nhấp vào chữ bất kỳ trong khung dưới để sửa trực tiếp, rồi bấm Lưu. Thông tin tộc nhân nên sửa ở tab "Tộc nhân".</p>
         <Button disabled={!ready || saving} onClick={saveTexts}>{saving ? "Đang lưu…" : "Lưu chữ đã sửa"}</Button>
       </div>
-      {src && <iframe ref={ref} src={src} onLoad={onLoad} title="Sửa chữ" className="h-[75vh] w-full rounded-lg border bg-black" />}
+      {src && <iframe ref={ref} src={src} onLoad={onLoad} title="Sửa chữ" className="h-[75vh] w-full rounded-lg border bg-muted" />}
     </div>
   );
 }
@@ -261,12 +264,12 @@ function Other({ work, base, save, saving }: SaveProps & { base: Work }) {
   const [confirm, setConfirm] = useState(false);
   return (
     <div className="max-w-xl space-y-6 pt-3">
-      <div className="space-y-3 rounded-lg border bg-white p-4">
+      <div className="space-y-3 rounded-lg border bg-card p-4">
         <div className="space-y-1"><Label>Tổng của hồi môn</Label><Input value={dn} onChange={(e) => setDn(e.target.value)} /></div>
         <div className="space-y-1"><Label>Tổng thuế</Label><Input value={tn} onChange={(e) => setTn(e.target.value)} /></div>
         <Button disabled={saving} onClick={() => save({ ...work, D: { ...work.D, dn, tn } })}>Lưu</Button>
       </div>
-      <div className="space-y-2 rounded-lg border border-red-200 bg-white p-4">
+      <div className="space-y-2 rounded-lg border border-destructive/30 bg-card p-4">
         <p className="text-sm">Đưa toàn bộ trang về đúng bản gốc ban đầu (xóa mọi chỉnh sửa).</p>
         <Button variant="destructive" onClick={() => setConfirm(true)}>Khôi phục bản gốc</Button>
       </div>
@@ -305,7 +308,7 @@ function PasswordDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
           <div className="space-y-1"><Label htmlFor="cur">Mật khẩu hiện tại</Label><Input id="cur" type="password" value={cur} onChange={(e) => setCur(e.target.value)} /></div>
           <div className="space-y-1"><Label htmlFor="pw1">Mật khẩu mới</Label><Input id="pw1" type="password" value={pw} onChange={(e) => setPw(e.target.value)} /></div>
           <div className="space-y-1"><Label htmlFor="pw2">Nhập lại mật khẩu mới</Label><Input id="pw2" type="password" value={pw2} onChange={(e) => setPw2(e.target.value)} /></div>
-          {err && <p className="text-sm text-red-600">{err}</p>}
+          {err && <p className="text-sm text-destructive">{err}</p>}
         </div>
         <DialogFooter><Button disabled={busy} onClick={submit}>{busy ? "Đang đổi…" : "Đổi mật khẩu"}</Button></DialogFooter>
       </DialogContent>
@@ -328,7 +331,7 @@ function useStoredUrl(path?: string) {
 
 function StoredImg({ path, className }: { path: string; className?: string }) {
   const url = useStoredUrl(path);
-  return url ? <img src={url} alt="" className={className} /> : <div className={className + " bg-stone-200"} />;
+  return url ? <img src={url} alt="" className={className} /> : <div className={className + " bg-muted"} />;
 }
 
 async function uploadImage(file: File) {
@@ -369,18 +372,18 @@ function Images({ original, work, save, saving }: SaveProps & { original: string
   const dis = busy || saving;
   return (
     <div className="space-y-3 pt-3">
-      <p className="text-sm text-stone-600">Mỗi ô là một hình trên trang. Bạn có thể đổi sang ảnh khác, ẩn (xóa) ảnh, hoặc thêm ảnh mới đặt ngay sau ảnh đó.</p>
+      <p className="text-sm text-muted-foreground">Mỗi ô là một hình trên trang. Bạn có thể đổi sang ảnh khác, ẩn (xóa) ảnh, hoặc thêm ảnh mới đặt ngay sau ảnh đó.</p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((img, i) => {
           const e = work.images[i] ?? {};
           return (
-            <div key={i} className="space-y-2 rounded-lg border bg-white p-3">
+            <div key={i} className="space-y-2 rounded-lg border bg-card p-3">
               <div className="relative">
                 {e.src ? <StoredImg path={e.src} className="h-48 w-full rounded object-contain" />
                   : <img src={img.src} alt={img.alt} className="h-48 w-full rounded object-contain" />}
                 {e.hide && <span className="absolute inset-0 flex items-center justify-center rounded bg-black/60 text-sm font-medium text-white">Đã ẩn khỏi trang</span>}
               </div>
-              <p className="min-w-0 truncate text-xs text-stone-500">{img.alt || `Hình ${i + 1}`}</p>
+              <p className="min-w-0 truncate text-xs text-muted-foreground">{img.alt || `Hình ${i + 1}`}</p>
               <div className="flex flex-wrap gap-2">
                 <PickFile label="Đổi ảnh" disabled={dis} onFile={(f) => withUpload(f, (p) => update(i, (c) => ({ ...c, src: p })))} />
                 <Button size="sm" variant={e.hide ? "default" : "destructive"} disabled={dis}
@@ -395,7 +398,7 @@ function Images({ original, work, save, saving }: SaveProps & { original: string
                     {(e.extra ?? []).map((p) => (
                       <div key={p} className="space-y-1">
                         <StoredImg path={p} className="h-20 w-20 rounded object-cover" />
-                        <Button size="sm" variant="ghost" className="h-6 px-2 text-xs text-red-600" disabled={dis}
+                        <Button size="sm" variant="ghost" className="h-6 px-2 text-xs text-destructive" disabled={dis}
                           onClick={() => update(i, (c) => ({ ...c, extra: (c.extra ?? []).filter((x) => x !== p) }))}>Xóa</Button>
                       </div>
                     ))}
