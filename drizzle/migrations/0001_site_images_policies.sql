@@ -1,0 +1,3 @@
+create policy "Admins upload site images" on storage.objects for insert to authenticated with check (bucket_id = 'site-images' and (select public.has_role((select auth.uid()), 'admin')));
+create policy "Admins update site images" on storage.objects for update to authenticated using (bucket_id = 'site-images' and (select public.has_role((select auth.uid()), 'admin')));
+create policy "Admins delete site images" on storage.objects for delete to authenticated using (bucket_id = 'site-images' and (select public.has_role((select auth.uid()), 'admin')));

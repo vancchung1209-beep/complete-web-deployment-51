@@ -34,3 +34,4 @@ use the editor.
 - Admin = role "admin" in user_roles; public sign-up is disabled and emails auto-confirm (owner asked for no email verification). Sign-in at /dang-nhap, admin at /quan-tri.
 - The footer sign-in/admin button is injected by buildHtml (entry option) and asks the parent window via postMessage to navigate; a top-level or relative link fails inside the blob page and the editor preview.
 - Text edits are also applied (substring) to member JSON and data-n/data-s/data-d/title attributes, so the page search finds edited wording.
+- Image edits live in site_content.data.images keyed by <img> position; files sit in the private site-images bucket (workspace blocks public buckets) with anon read policy, downloaded into object URLs before building the page.

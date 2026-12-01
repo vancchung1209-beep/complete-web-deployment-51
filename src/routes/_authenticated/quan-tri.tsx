@@ -11,7 +11,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   buildHtml, extractBase, fetchOriginal, DATASETS, FIELD_LABELS,
-  type DatasetId, type Row, type SiteData,
+  listPageImages, IMAGE_BUCKET,
+  type DatasetId, type Row, type SiteData, type ImageEdit,
 } from "@/lib/site-content";
 
 export const Route = createFileRoute("/_authenticated/quan-tri")({
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/quan-tri")({
   component: Admin,
 });
 
-type Work = { D: Record<string, unknown>; N: Row[]; texts: Record<string, string> };
+type Work = { D: Record<string, unknown>; N: Row[]; texts: Record<string, string>; images: Record<string, ImageEdit> };
 
 function getRows(w: Work, id: DatasetId): Row[] {
   if (id === "N") return w.N;
@@ -54,8 +55,8 @@ function Admin() {
       const b = extractBase(html);
       const saved = (res.data?.data ?? {}) as SiteData;
       setOriginal(html);
-      setBase({ ...b, texts: {} });
-      setWork({ D: saved.D ?? b.D, N: saved.N ?? b.N, texts: saved.texts ?? {} });
+      setBase({ ...b, texts: {}, images: {} });
+      setWork({ D: saved.D ?? b.D, N: saved.N ?? b.N, texts: saved.texts ?? {}, images: saved.images ?? {} });
     })();
   }, []);
 
@@ -96,10 +97,12 @@ function Admin() {
         <Tabs defaultValue="members">
           <TabsList className="flex-wrap">
             <TabsTrigger value="members">Tộc nhân</TabsTrigger>
+            <TabsTrigger value="images">Hình ảnh</TabsTrigger>
             <TabsTrigger value="text">Sửa chữ trên trang</TabsTrigger>
             <TabsTrigger value="other">Khác</TabsTrigger>
           </TabsList>
           <TabsContent value="members"><Members work={work} save={save} saving={saving} /></TabsContent>
+          <TabsContent value="images"><Images original={original} work={work} save={save} saving={saving} /></TabsContent>
           <TabsContent value="text"><TextEditor original={original} work={work} save={save} saving={saving} /></TabsContent>
           <TabsContent value="other"><Other work={work} base={base} save={save} saving={saving} /></TabsContent>
         </Tabs>
@@ -272,7 +275,7 @@ function Other({ work, base, save, saving }: SaveProps & { base: Work }) {
           <DialogHeader><DialogTitle>Xóa mọi chỉnh sửa?</DialogTitle></DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirm(false)}>Hủy</Button>
-            <Button variant="destructive" onClick={async () => { if (await save({ ...base, texts: {} })) { setConfirm(false); location.reload(); } }}>Khôi phục</Button>
+            <Button variant="destructive" onClick={async () => { if (await save({ ...base, texts: {}, images: {} })) { setConfirm(false); location.reload(); } }}>Khôi phục</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -307,5 +310,102 @@ function PasswordDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
         <DialogFooter><Button disabled={busy} onClick={submit}>{busy ? "Đang đổi…" : "Đổi mật khẩu"}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function useStoredUrl(path?: string) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    if (!path) { setUrl(""); return; }
+    let u = "";
+    supabase.storage.from(IMAGE_BUCKET).download(path).then(({ data }) => {
+      if (data) { u = URL.createObjectURL(data); setUrl(u); }
+    });
+    return () => { if (u) URL.revokeObjectURL(u); };
+  }, [path]);
+  return url;
+}
+
+function StoredImg({ path, className }: { path: string; className?: string }) {
+  const url = useStoredUrl(path);
+  return url ? <img src={url} alt="" className={className} /> : <div className={className + " bg-stone-200"} />;
+}
+
+async function uploadImage(file: File) {
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const { error } = await supabase.storage.from(IMAGE_BUCKET).upload(path, file, { contentType: file.type });
+  if (error) { toast.error("Không tải ảnh lên được (tối đa 10MB, chỉ nhận file ảnh)."); return null; }
+  return path;
+}
+
+function PickFile({ label, onFile, disabled }: { label: string; onFile: (f: File) => void; disabled?: boolean }) {
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <input ref={ref} type="file" accept="image/*" className="hidden"
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ""; }} />
+      <Button size="sm" variant="outline" disabled={disabled} onClick={() => ref.current?.click()}>{label}</Button>
+    </>
+  );
+}
+
+function Images({ original, work, save, saving }: SaveProps & { original: string }) {
+  const list = useMemo(() => listPageImages(original), [original]);
+  const [busy, setBusy] = useState(false);
+  async function update(i: number, fn: (e: ImageEdit) => ImageEdit) {
+    const cur = work.images[i] ?? {};
+    const next = fn(cur);
+    const images = { ...work.images };
+    if (!next.src && !next.hide && !(next.extra ?? []).length) delete images[i]; else images[i] = next;
+    await save({ ...work, images });
+  }
+  async function withUpload(f: File, then: (path: string) => Promise<void>) {
+    setBusy(true);
+    const path = await uploadImage(f);
+    if (path) await then(path);
+    setBusy(false);
+  }
+  const dis = busy || saving;
+  return (
+    <div className="space-y-3 pt-3">
+      <p className="text-sm text-stone-600">Mỗi ô là một hình trên trang. Bạn có thể đổi sang ảnh khác, ẩn (xóa) ảnh, hoặc thêm ảnh mới đặt ngay sau ảnh đó.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {list.map((img, i) => {
+          const e = work.images[i] ?? {};
+          return (
+            <div key={i} className="space-y-2 rounded-lg border bg-white p-3">
+              <div className="relative">
+                {e.src ? <StoredImg path={e.src} className="h-48 w-full rounded object-contain" />
+                  : <img src={img.src} alt={img.alt} className="h-48 w-full rounded object-contain" />}
+                {e.hide && <span className="absolute inset-0 flex items-center justify-center rounded bg-black/60 text-sm font-medium text-white">Đã ẩn khỏi trang</span>}
+              </div>
+              <p className="min-w-0 truncate text-xs text-stone-500">{img.alt || `Hình ${i + 1}`}</p>
+              <div className="flex flex-wrap gap-2">
+                <PickFile label="Đổi ảnh" disabled={dis} onFile={(f) => withUpload(f, (p) => update(i, (c) => ({ ...c, src: p })))} />
+                <Button size="sm" variant={e.hide ? "default" : "destructive"} disabled={dis}
+                  onClick={() => update(i, (c) => ({ ...c, hide: !c.hide }))}>{e.hide ? "Hiện lại" : "Xóa ảnh"}</Button>
+                <PickFile label="+ Thêm ảnh" disabled={dis} onFile={(f) => withUpload(f, (p) => update(i, (c) => ({ ...c, extra: [...(c.extra ?? []), p] })))} />
+                {e.src && <Button size="sm" variant="ghost" disabled={dis} onClick={() => update(i, (c) => ({ ...c, src: undefined }))}>Dùng ảnh gốc</Button>}
+              </div>
+              {(e.extra ?? []).length > 0 && (
+                <div className="space-y-1 border-t pt-2">
+                  <p className="text-xs font-medium">Ảnh đã thêm sau ảnh này:</p>
+                  <div className="flex flex-wrap gap-2">
+                    {(e.extra ?? []).map((p) => (
+                      <div key={p} className="space-y-1">
+                        <StoredImg path={p} className="h-20 w-20 rounded object-cover" />
+                        <Button size="sm" variant="ghost" className="h-6 px-2 text-xs text-red-600" disabled={dis}
+                          onClick={() => update(i, (c) => ({ ...c, extra: (c.extra ?? []).filter((x) => x !== p) }))}>Xóa</Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }

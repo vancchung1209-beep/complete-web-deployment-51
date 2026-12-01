@@ -8,6 +8,20 @@
       "when": 1796098076821,
       "tag": "0000_admin_and_site_content",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796099107220,
+      "tag": "0001_site_images_policies",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796099125782,
+      "tag": "0002_site_images_read",
+      "breakpoints": true
     }
   ]
 }

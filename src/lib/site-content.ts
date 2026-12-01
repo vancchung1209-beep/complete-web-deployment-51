@@ -4,7 +4,11 @@ export type SiteData = {
   D?: Record<string, unknown> | null;
   N?: Row[] | null;
   texts?: Record<string, string>;
+  // Keyed by the image's position among the page's <img> tags; values are storage paths.
+  images?: Record<string, ImageEdit>;
 };
+export type ImageEdit = { src?: string | undefined; hide?: boolean | undefined; extra?: string[] | undefined };
+export const IMAGE_BUCKET = "site-images";
 
 export const BASE_URL = "/thinh-gia.html";
 const D_START = "<script>(function(){var D=";
@@ -76,7 +80,18 @@ function applyTexts<T>(v: T, map: [string, string][]): T {
   return v;
 }
 
-export function buildHtml(original: string, data: SiteData, opts: { entry?: "login" | "admin" } = {}) {
+function imageScript(images: Record<string, ImageEdit>, urls: Record<string, string>) {
+  const im: Record<string, ImageEdit> = {};
+  for (const [k, v] of Object.entries(images)) {
+    im[k] = { hide: v.hide, src: v.src ? urls[v.src] : undefined, extra: (v.extra ?? []).map((p) => urls[p]).filter((u): u is string => !!u) };
+  }
+  return `<script>(function(){var IM=${toScriptJson(im)};var imgs=[].slice.call(document.querySelectorAll('img'));
+imgs.forEach(function(img,i){var o=IM[i];if(!o)return;if(o.src){img.src=o.src;img.removeAttribute('srcset')}var host=img.parentNode&&img.parentNode.tagName==='FIGURE'?img.parentNode:img;
+(o.extra||[]).slice().reverse().forEach(function(u){var c=host.cloneNode(true);var ci=c.tagName==='IMG'?c:c.querySelector('img');ci.src=u;ci.removeAttribute('srcset');c.style.display='';c.onclick=function(){c.classList.toggle('zoom')};host.parentNode.insertBefore(c,host.nextSibling)});
+if(o.hide)host.style.display='none'})})();</script>`;
+}
+
+export function buildHtml(original: string, data: SiteData, opts: { entry?: "login" | "admin"; urls?: Record<string, string> } = {}) {
   let html = original;
   const map = Object.entries(data.texts ?? {}).filter(([k]) => k.length >= 2).sort((a, b) => b[0].length - a[0].length);
   if (data.D || map.length) {
@@ -84,7 +99,7 @@ export function buildHtml(original: string, data: SiteData, opts: { entry?: "log
     html = replaceJson(html, D_START, D_END, applyTexts(data.D ?? base!.D, map));
     html = replaceJson(html, N_START, N_END, applyTexts(data.N ?? base!.N, map));
   } else if (data.N) html = replaceJson(html, N_START, N_END, data.N);
-  const entry = opts.entry ? loginScript(opts.entry) : "";
+  const entry = (opts.entry ? loginScript(opts.entry) : "") + (data.images ? imageScript(data.images, opts.urls ?? {}) : "");
   const script = entry + "<script>" + TEXT_SCRIPT.replace("__MAP__", () => toScriptJson(data.texts ?? {})) + "</script>";
   const i = html.lastIndexOf("</body>");
   return i < 0 ? html + script : html.slice(0, i) + script + html.slice(i);
@@ -112,3 +127,26 @@ export const DATASETS = [
   { id: "N", label: "Mùa 2 · Nhân vật" },
 ] as const;
 export type DatasetId = (typeof DATASETS)[number]["id"];
+
+// Downloads every stored image the edits use (the bucket is private) into local object URLs.
+export async function resolveImageUrls(
+  data: SiteData,
+  download: (path: string) => Promise<Blob | null>,
+): Promise<Record<string, string>> {
+  const paths = new Set<string>();
+  Object.values(data.images ?? {}).forEach((v) => {
+    if (v.src) paths.add(v.src);
+    (v.extra ?? []).forEach((p) => paths.add(p));
+  });
+  const out: Record<string, string> = {};
+  await Promise.all([...paths].map(async (p) => {
+    const b = await download(p);
+    if (b) out[p] = URL.createObjectURL(b);
+  }));
+  return out;
+}
+
+export function listPageImages(original: string): { src: string; alt: string }[] {
+  const doc = new DOMParser().parseFromString(original, "text/html");
+  return [...doc.querySelectorAll("img")].map((i) => ({ src: i.getAttribute("src") ?? "", alt: i.getAttribute("alt") ?? "" }));
+}

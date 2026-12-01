@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { buildHtml, fetchOriginal, type SiteData } from "@/lib/site-content";
+import { buildHtml, fetchOriginal, resolveImageUrls, IMAGE_BUCKET, type SiteData } from "@/lib/site-content";
 
 // The original HTML stays byte-for-byte in public/thinh-gia.html; saved admin edits are applied on top.
 export const Route = createFileRoute("/")({
@@ -31,7 +31,8 @@ function Index() {
         supabase.auth.getSession(),
       ]);
       const data = (res.data?.data ?? {}) as SiteData;
-      url = URL.createObjectURL(new Blob([buildHtml(html, data, { entry: auth.data.session ? "admin" : "login" })], { type: "text/html" }));
+      const urls = await resolveImageUrls(data, async (p) => (await supabase.storage.from(IMAGE_BUCKET).download(p)).data);
+      url = URL.createObjectURL(new Blob([buildHtml(html, data, { entry: auth.data.session ? "admin" : "login", urls })], { type: "text/html" }));
       setSrc(url);
     })();
     return () => { if (url) URL.revokeObjectURL(url); };
