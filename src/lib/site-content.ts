@@ -50,11 +50,19 @@ window.__tgEdit=function(on){if(on){walk(document.body,function(n){if(ok(n)&&!O.
 window.__tgCollect=function(){var out={};walk(document.body,function(n){var o=O.get(n);if(o===undefined||o===n.data)return;var ot=o.trim();if(!ot)return;var base=R[ot]||ot;out[base]=n.data.trim()});return out};
 })();`;
 
-export function buildHtml(original: string, data: SiteData) {
+// Small sign-in / admin entry added at the page footer (outside the original file).
+function loginScript(kind: "login" | "admin") {
+  const href = kind === "admin" ? "/quan-tri" : "/dang-nhap";
+  const label = kind === "admin" ? "Trang quản trị" : "Đăng nhập quản trị";
+  return `<script>(function(){var f=document.querySelector('footer')||document.body;var d=document.createElement('div');d.style.cssText='margin-top:14px;text-align:center';var a=document.createElement('a');a.href=location.origin+'${href}';a.target='_top';a.textContent='${label}';a.setAttribute('data-tg-login','');a.style.cssText='display:inline-block;padding:6px 16px;border:1px solid rgba(201,155,54,.6);border-radius:999px;color:#c99b36;font-size:12px;letter-spacing:.08em;text-decoration:none';d.appendChild(a);f.appendChild(d)})();</script>`;
+}
+
+export function buildHtml(original: string, data: SiteData, opts: { entry?: "login" | "admin" } = {}) {
   let html = original;
   if (data.D) html = replaceJson(html, D_START, D_END, data.D);
   if (data.N) html = replaceJson(html, N_START, N_END, data.N);
-  const script = "<script>" + TEXT_SCRIPT.replace("__MAP__", () => toScriptJson(data.texts ?? {})) + "</script>";
+  const entry = opts.entry ? loginScript(opts.entry) : "";
+  const script = entry + "<script>" + TEXT_SCRIPT.replace("__MAP__", () => toScriptJson(data.texts ?? {})) + "</script>";
   const i = html.lastIndexOf("</body>");
   return i < 0 ? html + script : html.slice(0, i) + script + html.slice(i);
 }

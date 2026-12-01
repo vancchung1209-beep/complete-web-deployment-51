@@ -14,12 +14,13 @@ function Index() {
   useEffect(() => {
     let url = "";
     (async () => {
-      const [html, res] = await Promise.all([
+      const [html, res, auth] = await Promise.all([
         fetchOriginal(),
         supabase.from("site_content").select("data").eq("id", "main").maybeSingle(),
+        supabase.auth.getSession(),
       ]);
       const data = (res.data?.data ?? {}) as SiteData;
-      url = URL.createObjectURL(new Blob([buildHtml(html, data)], { type: "text/html" }));
+      url = URL.createObjectURL(new Blob([buildHtml(html, data, { entry: auth.data.session ? "admin" : "login" })], { type: "text/html" }));
       setSrc(url);
     })();
     return () => { if (url) URL.revokeObjectURL(url); };
